@@ -11,7 +11,7 @@ use crate::{
     config::ProviderConfig,
     model::{
         ContentPart, ModelInvocation, ModelLatency, ProjectedContent, ProjectedMessage, Role,
-        ToolCallContent, Usage,
+        ToolCallContent, ToolDefinition, Usage,
     },
     Error, Result,
 };
@@ -19,7 +19,7 @@ use crate::{
 use super::{
     apply_body_allowlist, apply_openai_prompt_cache_key,
     attempt::{send_once, Attempt},
-    dsml::{DsmlItem, DsmlParser, RecoveredToolCall},
+    dsml::{DsmlItem, DsmlParser, RecoveredToolCall, ToolSignature},
     map_sse_error, merge_extra_params, provider_event_error,
     recorder::recorded_headers,
     CallRecorder, FinishReason, ModelEvent, Provider, ProviderStream,
@@ -120,8 +120,15 @@ impl Provider for OpenAiChatProvider {
             let mut reasoning = String::new();
             let mut tools = BTreeMap::<usize, ChatToolState>::new();
             let mut recovered: Vec<RecoveredToolCall> = Vec::new();
-            let mut dsml_thinking = config.recover_text_tool_calls.then(DsmlParser::new);
-            let mut dsml_text = config.recover_text_tool_calls.then(DsmlParser::new);
+            // Declared signatures let a leaked invoke that lost its `name`
+            // attribute still be attributed to the right tool.
+            let signatures = tool_signatures(&request.prompt.tools);
+            let mut dsml_thinking = config
+                .recover_text_tool_calls
+                .then(|| DsmlParser::with_signatures(signatures.clone()));
+            let mut dsml_text = config
+                .recover_text_tool_calls
+                .then(|| DsmlParser::with_signatures(signatures));
             let mut final_usage = None;
             let mut finish = None;
             let mut saw_done_marker = false;
@@ -171,7 +178,7 @@ impl Provider for OpenAiChatProvider {
                                         if text.is_empty() { continue; }
                                         if !thinking_open { thinking_open = true; yield ModelEvent::ThinkingStart; }
                                         reasoning.push_str(&text);
-                                        yield ModelEvent::ThinkingDelta(text.into());
+                                        yield ModelEvent::ThinkingDelta(text);
                                     }
                                     DsmlItem::ToolCall(call) => recovered.push(call),
                                 }
@@ -193,7 +200,7 @@ impl Provider for OpenAiChatProvider {
                                         if text.is_empty() { continue; }
                                         if thinking_open { thinking_open = false; yield ModelEvent::ThinkingEnd; }
                                         if !text_open { text_open = true; yield ModelEvent::TextStart; }
-                                        yield ModelEvent::TextDelta(text.into());
+                                        yield ModelEvent::TextDelta(text);
                                     }
                                     DsmlItem::ToolCall(call) => recovered.push(call),
                                 }
@@ -227,7 +234,7 @@ impl Provider for OpenAiChatProvider {
                             if text.is_empty() { continue; }
                             if !thinking_open { thinking_open = true; yield ModelEvent::ThinkingStart; }
                             reasoning.push_str(&text);
-                            yield ModelEvent::ThinkingDelta(text.into());
+                            yield ModelEvent::ThinkingDelta(text);
                         }
                         DsmlItem::ToolCall(call) => recovered.push(call),
                     }
@@ -240,7 +247,7 @@ impl Provider for OpenAiChatProvider {
                             if text.is_empty() { continue; }
                             if thinking_open { thinking_open = false; yield ModelEvent::ThinkingEnd; }
                             if !text_open { text_open = true; yield ModelEvent::TextStart; }
-                            yield ModelEvent::TextDelta(text.into());
+                            yield ModelEvent::TextDelta(text);
                         }
                         DsmlItem::ToolCall(call) => recovered.push(call),
                     }
@@ -259,6 +266,37 @@ impl Provider for OpenAiChatProvider {
                 yield ModelEvent::ToolCallEnd { index };
             }
             let has_tools = !tools.is_empty() || !recovered.is_empty();
+            // Some relays downgrade DeepSeek's native tool-call dialect into
+            // plain text and then close the turn with `finish_reason=stop`.
+            // The leaked markup is usually asymmetric (orphaned closing tags,
+            // `invoke` without a name), so no call can be rebuilt from it.
+            // Without this check the cycle yields an empty assistant message
+            // and the run reports Completed, which reaches the user as the task
+            // stopping for no reason. Fail the attempt instead so the engine
+            // retries from the checkpoint.
+            //
+            // Two shapes are covered: the markup lands in `reasoning_content`
+            // and nothing else is produced, or it lands at the very end of the
+            // visible answer with no prose after it. A genuine answer that
+            // merely mentions markup keeps writing afterwards and is left alone.
+            let markup_ended_answer =
+                dsml_text.as_ref().is_some_and(DsmlParser::trailing_markup);
+            let markup_replaced_answer = !text_open
+                && dsml_thinking.as_ref().is_some_and(DsmlParser::saw_markup);
+            // A truncated attempt (`length`) is a different failure and would
+            // only burn retries here, so it is left to the normal path.
+            let turn_ended_early = finish.is_none_or(|reason| reason == FinishReason::Stop);
+            if !has_tools && turn_ended_early && (markup_ended_answer || markup_replaced_answer) {
+                tracing::warn!(
+                    reasoning_chars = reasoning.len(),
+                    recovered_calls = recovered.len(),
+                    in_answer = markup_ended_answer,
+                    "OpenAI Chat swallowed tool-call markup without emitting a call"
+                );
+                Err(Error::Provider(
+                    "OpenAI Chat dropped a tool call into text without emitting it".into(),
+                ))?;
+            }
             for (index, tool) in &mut tools {
                 if !tool.started {
                     if tool.name.is_empty() {
@@ -288,6 +326,40 @@ impl Provider for OpenAiChatProvider {
             yield ModelEvent::Done(finish);
         })
     }
+}
+
+/// Collects the parameter names each declared tool accepts. Relays that strip
+/// `<...DSML...invoke name="...">` leave the parameter block behind, so this is
+/// what lets such a call be attributed to the tool the model meant.
+fn tool_signatures(tools: &[ToolDefinition]) -> Vec<ToolSignature> {
+    tools
+        .iter()
+        .map(|tool| {
+            let properties = tool
+                .parameters
+                .get("properties")
+                .and_then(Value::as_object)
+                .map(|properties| properties.keys().cloned().collect())
+                .unwrap_or_default();
+            let required = tool
+                .parameters
+                .get("required")
+                .and_then(Value::as_array)
+                .map(|required| {
+                    required
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            ToolSignature {
+                name: tool.name.clone(),
+                properties,
+                required,
+            }
+        })
+        .collect()
 }
 
 fn apply_model(
@@ -540,5 +612,213 @@ mod tests {
     fn a_truncated_response_stays_truncated_even_with_tool_calls() {
         assert_eq!(map_finish("length", true), FinishReason::Length);
         assert_eq!(map_finish("length", false), FinishReason::Length);
+    }
+
+    /// Serves one fixed SSE body so the adapter can be exercised end to end.
+    async fn serve_sse(body: &'static str) -> String {
+        use axum::{routing::post, Router};
+        let app = Router::new().route(
+            "/v1/chat/completions",
+            post(move || async move {
+                (
+                    [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+                    body,
+                )
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        format!("http://{address}/v1/chat/completions")
+    }
+
+    fn invocation() -> ModelInvocation {
+        ModelInvocation {
+            call_id: "call-1".into(),
+            run_id: "run-1".into(),
+            conversation_id: "conversation-1".into(),
+            provider_call_index: 0,
+            request: crate::model::ModelRequest {
+                prompt: crate::model::PromptSpec {
+                    instructions: "test".into(),
+                    tools: vec![crate::model::ToolDefinition {
+                        name: "Read".into(),
+                        description: "Read a file".into(),
+                        parameters: json!({
+                            "type": "object",
+                            "properties": {
+                                "path": {"type": "string"},
+                                "offset": {"type": "integer"},
+                                "limit": {"type": "integer"}
+                            },
+                            "required": ["path"]
+                        }),
+                    }],
+                },
+                model: crate::model::ModelSpec::new("deepseek-v4"),
+                history: Vec::new(),
+            },
+        }
+    }
+
+    fn provider(url: String) -> OpenAiChatProvider {
+        OpenAiChatProvider::new(
+            reqwest::Client::new(),
+            crate::config::ProviderConfig {
+                kind: crate::config::ProviderKind::OpenAiChat,
+                request_url: url,
+                api_key: "test-key".into(),
+                custom_headers: reqwest::header::HeaderMap::new(),
+                max_output_tokens: None,
+                request_timeout: std::time::Duration::from_secs(10),
+                allowed_body_fields: None,
+                recover_text_tool_calls: true,
+            },
+        )
+    }
+
+    struct Collected {
+        tool_names: Vec<String>,
+        done: Option<FinishReason>,
+        failure: Option<String>,
+    }
+
+    async fn collect(url: String) -> Collected {
+        let mut stream =
+            provider(url).stream(invocation(), tokio_util::sync::CancellationToken::new());
+        let mut collected = Collected {
+            tool_names: Vec::new(),
+            done: None,
+            failure: None,
+        };
+        while let Some(item) = stream.next().await {
+            match item {
+                Ok(ModelEvent::ToolCallStart { name, .. }) => collected.tool_names.push(name),
+                Ok(ModelEvent::Done(reason)) => collected.done = Some(reason),
+                Ok(_) => {}
+                Err(error) => {
+                    collected.failure = Some(error.to_string());
+                    break;
+                }
+            }
+        }
+        collected
+    }
+
+    #[tokio::test]
+    async fn leaked_markup_without_a_call_fails_the_attempt() {
+        // Shape produced by relays that flatten the dialect into prose: no
+        // opening tag, no invoke name, finish_reason=stop and empty content.
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"plan\\n</\u{FF5C}DSML\u{FF5C} parameter>\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"</\u{FF5C}DSML\u{FF5C} invoke>\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(
+            collected.done, None,
+            "a swallowed call must not complete the cycle"
+        );
+        let failure = collected
+            .failure
+            .expect("leaked markup must surface an error");
+        assert!(
+            failure.contains("dropped a tool call"),
+            "unexpected error: {failure}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_recovered_call_does_not_fail_the_attempt() {
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"plan\\n<\u{FF5C}DSML\u{FF5C} invoke name=\\\"Read\\\">\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"<\u{FF5C}DSML\u{FF5C} parameter name=\\\"path\\\" string=\\\"true\\\">/tmp/a.lua</\u{FF5C}DSML\u{FF5C} parameter>\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"</\u{FF5C}DSML\u{FF5C} invoke>\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(collected.failure, None, "a rebuilt call is not a failure");
+        assert_eq!(collected.tool_names, vec!["Read".to_string()]);
+        assert_eq!(collected.done, Some(FinishReason::ToolUse));
+    }
+
+    #[tokio::test]
+    async fn a_nameless_invoke_is_rebuilt_from_the_declared_tools() {
+        // Verbatim shape taken from a real relayed stream: the model's tool
+        // call arrives as reasoning text, the region and `invoke` openers are
+        // stripped and the parameter close tag lost its space. The run used to
+        // end here with an empty assistant message.
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"Let me read nx.lua.\\n\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"<\u{FF5C}DSML\u{FF5C} parameter name=\\\"path\\\" string=\\\"true\\\">d:\\\\nx.lua</\u{FF5C}DSML\u{FF5C}parameter>\\n\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"<\u{FF5C}DSML\u{FF5C} parameter name=\\\"offset\\\" string=\\\"false\\\">160</\u{FF5C}DSML\u{FF5C}parameter>\\n\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"</\u{FF5C}DSML\u{FF5C} invoke>\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(collected.failure, None, "a rebuilt call is not a failure");
+        assert_eq!(collected.tool_names, vec!["Read".to_string()]);
+        assert_eq!(collected.done, Some(FinishReason::ToolUse));
+    }
+
+    #[tokio::test]
+    async fn plain_prose_answers_still_complete() {
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"all done\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(collected.failure, None);
+        assert_eq!(collected.done, Some(FinishReason::Stop));
+    }
+
+    #[tokio::test]
+    async fn markup_ending_the_visible_answer_fails_the_attempt() {
+        // Verbatim shape seen when the relay put the call in `content` rather
+        // than `reasoning_content`: a long stretch of prose, then nothing but
+        // orphaned closing tags. The answer is non-empty, yet the turn really
+        // did end on a swallowed tool call.
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Let me read writer.lua 84-165.\"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"content\":\"</\u{FF5C}DSML\u{FF5C} parameter>\\n</\u{FF5C}DSML\u{FF5C} invoke>\\n</\u{FF5C}DSML\u{FF5C} calls>\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(
+            collected.done, None,
+            "a swallowed call must not complete the cycle"
+        );
+        let failure = collected
+            .failure
+            .expect("markup at the end must surface an error");
+        assert!(
+            failure.contains("dropped a tool call"),
+            "unexpected error: {failure}"
+        );
+    }
+
+    #[tokio::test]
+    async fn prose_after_a_markup_mention_still_completes() {
+        // A real answer that merely mentions the dialect keeps writing after
+        // the tag, so it must not be mistaken for a swallowed call.
+        let url = serve_sse(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"The tag </\u{FF5C}DSML\u{FF5C} calls> closes a block. \"}}]}\n\n\
+             data: {\"choices\":[{\"delta\":{\"content\":\"That is all.\"},\"finish_reason\":\"stop\"}]}\n\n\
+             data: [DONE]\n\n",
+        )
+        .await;
+        let collected = collect(url).await;
+        assert_eq!(
+            collected.failure, None,
+            "an answer with prose after the tag is fine"
+        );
+        assert_eq!(collected.done, Some(FinishReason::Stop));
     }
 }

@@ -49,17 +49,24 @@ async fn image_data(image: &pb::SelectedImage, blobs: &BlobSynchronizer) -> Resu
             })?
         }
         Some(DataOrBlobId::BlobIdWithData(value)) => {
-            let id = BlobId::from_bytes(&value.blob_id)?;
-            if value.data.is_empty() {
+            // Inline data wins over the reference: the ID may have been minted
+            // by another backend and never resolve here, while the bytes are
+            // right in the request.
+            if !value.data.is_empty() {
+                if value.blob_id.len() == 32 {
+                    if let Ok(id) = BlobId::from_bytes(&value.blob_id) {
+                        blobs.cache_received(&id, &value.data).await?;
+                    }
+                }
+                value.data.clone()
+            } else {
+                let id = BlobId::from_bytes(&value.blob_id)?;
                 blobs.get(&id).await?.ok_or_else(|| {
                     Error::Protocol(format!(
                         "selected image Blob is missing: {}",
                         id.to_base64()
                     ))
                 })?
-            } else {
-                blobs.cache_received(&id, &value.data).await?;
-                value.data.clone()
             }
         }
         None => {

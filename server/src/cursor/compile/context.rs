@@ -128,6 +128,18 @@ async fn decode_part<T: Message + Default>(
         }
         return Ok(None);
     }
+    // A checkpoint written by another backend can hand out a truncated ID.
+    // Such a Blob was never stored here, so it cannot be resolved; dropping
+    // this one part keeps the Run alive instead of failing it outright.
+    if raw_id.len() != 32 {
+        tracing::warn!(
+            part = name,
+            got = raw_id.len(),
+            expected = 32,
+            "context BlobID has an unexpected length; skipping this part"
+        );
+        return Ok(None);
+    }
     let id = BlobId::from_bytes(raw_id)?;
     let data = context_sync.get(&id).await?.ok_or_else(|| {
         Error::Protocol(format!(

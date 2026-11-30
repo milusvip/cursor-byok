@@ -1,6 +1,6 @@
 {
   "name": "cursor-byok-desktop",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Cursor BYOK desktop management application",
   "type": "module",
   "scripts": {
@@ -19,6 +19,9 @@
     "tauri:build": "tauri build"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
     "@iconify/json": "^2.2.519",
