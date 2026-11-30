@@ -1,0 +1,106 @@
+@use "../../styles/typography" as type;
+
+.content {
+  display: grid;
+  gap: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+
+  & + & {
+    border-top: 1px solid var(--vscode-widget-border);
+  }
+}
+
+.label {
+  flex: 0 0 auto;
+  width: 64px;
+  color: var(--vscode-descriptionForeground);
+  font-size: type.$font-size-xs;
+}
+
+.value {
+  font-size: type.$font-size-xs;
+  font-variant-numeric: tabular-nums;
+}
+
+.pathRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--oa-code-font);
+  font-size: type.$font-size-xs;
+}
+
+.linkButton {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font-size: type.$font-size-xs;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.editRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  > input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 0;
+  }
+
+  > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vscode-descriptionForeground);
+  font-size: type.$font-size-xs;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.status[data-running="true"] {
+  color: #22c55e;
+}
