@@ -158,22 +158,30 @@ impl CursorHarness {
             settings_applied,
             proxy_url,
             ca_install_command: self.inner.ca.install_command(),
-            cursor_path: install
-                .as_ref()
-                .map(|item| item.path.display().to_string()),
+            cursor_path: install.as_ref().map(|item| item.path.display().to_string()),
             cursor_version: install.and_then(|item| item.version),
             cursor_running,
         })
     }
 
     pub async fn launch_cursor(&self) -> Result<CursorHarnessStatus> {
-        let override_path = self.inner.store.cursor_path_override().await.unwrap_or(None);
+        let override_path = self
+            .inner
+            .store
+            .cursor_path_override()
+            .await
+            .unwrap_or(None);
         process::ensure_cursor_running(override_path.as_deref()).await?;
         self.status().await
     }
 
     pub async fn restart_cursor(&self) -> Result<CursorHarnessStatus> {
-        let override_path = self.inner.store.cursor_path_override().await.unwrap_or(None);
+        let override_path = self
+            .inner
+            .store
+            .cursor_path_override()
+            .await
+            .unwrap_or(None);
         process::restart_cursor(override_path.as_deref()).await?;
         self.status().await
     }
@@ -185,14 +193,11 @@ impl CursorHarness {
             .filter(|raw| !raw.is_empty());
         if let Some(raw) = normalized.as_deref() {
             let probe = raw.to_string();
-            let resolved = tokio::task::spawn_blocking(move || {
-                process::install_from_override(&probe)
-            })
-            .await
-            .unwrap_or(None)
-            .ok_or_else(|| {
-                Error::Config(format!("no Cursor executable found at {raw}"))
-            })?;
+            let resolved =
+                tokio::task::spawn_blocking(move || process::install_from_override(&probe))
+                    .await
+                    .unwrap_or(None)
+                    .ok_or_else(|| Error::Config(format!("no Cursor executable found at {raw}")))?;
             let canonical = resolved.path.display().to_string();
             self.inner
                 .store
@@ -261,7 +266,12 @@ impl CursorHarness {
                 apply_cursor_configuration(&url).await?;
             }
             drop(proxy);
-            let override_path = self.inner.store.cursor_path_override().await.unwrap_or(None);
+            let override_path = self
+                .inner
+                .store
+                .cursor_path_override()
+                .await
+                .unwrap_or(None);
             if let Err(error) = process::ensure_cursor_running(override_path.as_deref()).await {
                 tracing::warn!(%error, "could not ensure Cursor is running after enabling takeover");
             }
@@ -287,7 +297,12 @@ impl CursorHarness {
             return Err(error);
         }
         drop(proxy);
-        let override_path = self.inner.store.cursor_path_override().await.unwrap_or(None);
+        let override_path = self
+            .inner
+            .store
+            .cursor_path_override()
+            .await
+            .unwrap_or(None);
         if let Err(error) = process::ensure_cursor_running(override_path.as_deref()).await {
             tracing::warn!(%error, "could not ensure Cursor is running after enabling takeover");
         }

@@ -43,5 +43,7 @@ pub async fn set_cursor_path(
     State(service): State<ControlService>,
     Json(input): Json<SetCursorPath>,
 ) -> Result<Json<CursorHarnessStatus>> {
-    Ok(Json(service.cursor_harness().set_cursor_path(input.path).await?))
+    Ok(Json(
+        service.cursor_harness().set_cursor_path(input.path).await?,
+    ))
 }

@@ -45,3 +45,6 @@ devrun.log
 .idea/
 .vscode/
 *.pdb
+# Local reverse-engineering probe output
+/probe*.txt
+/probe*.json

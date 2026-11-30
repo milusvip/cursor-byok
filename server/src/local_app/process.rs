@@ -70,11 +70,10 @@ pub fn install_from_override(raw: &str) -> Option<CursorInstall> {
         });
     }
     // Accept a directory or any file inside the install root.
-    let resolved = install_root_from_hint(&path)
-        .or_else(|| {
-            let exe = path.join(executable_name());
-            exe.is_file().then_some(exe)
-        })?;
+    let resolved = install_root_from_hint(&path).or_else(|| {
+        let exe = path.join(executable_name());
+        exe.is_file().then_some(exe)
+    })?;
     Some(CursorInstall {
         version: read_version(&resolved),
         path: resolved,
@@ -151,18 +150,16 @@ pub async fn cursor_running() -> Result<bool> {
 }
 
 pub async fn launch_cursor(override_path: Option<&str>) -> Result<CursorInstall> {
-    let install = cursor_install_with_override(override_path).ok_or_else(|| {
-        Error::Config("cannot locate a Cursor installation to launch".into())
-    })?;
+    let install = cursor_install_with_override(override_path)
+        .ok_or_else(|| Error::Config("cannot locate a Cursor installation to launch".into()))?;
     launch_executable(&install.path).await?;
     Ok(install)
 }
 
 pub async fn ensure_cursor_running(override_path: Option<&str>) -> Result<CursorInstall> {
     if cursor_running().await? {
-        return cursor_install_with_override(override_path).ok_or_else(|| {
-            Error::Config("cannot locate a Cursor installation to launch".into())
-        });
+        return cursor_install_with_override(override_path)
+            .ok_or_else(|| Error::Config("cannot locate a Cursor installation to launch".into()));
     }
     let install = launch_cursor(override_path).await?;
     wait_until_running().await?;
@@ -204,7 +201,7 @@ async fn wait_until_stopped() -> Result<()> {
 fn locate_cursor_executable() -> Option<PathBuf> {
     #[cfg(windows)]
     {
-        return locate_windows_cursor_executable();
+        locate_windows_cursor_executable()
     }
 
     #[cfg(not(windows))]
@@ -418,9 +415,17 @@ fn registry_value(line: &str, name: &str) -> Option<String> {
 }
 
 #[cfg(windows)]
-fn registry_install_path(install_location: Option<&str>, display_icon: Option<&str>) -> Option<PathBuf> {
+fn registry_install_path(
+    install_location: Option<&str>,
+    display_icon: Option<&str>,
+) -> Option<PathBuf> {
     if let Some(icon) = display_icon {
-        let icon_path = icon.split(',').next().unwrap_or(icon).trim().trim_matches('"');
+        let icon_path = icon
+            .split(',')
+            .next()
+            .unwrap_or(icon)
+            .trim()
+            .trim_matches('"');
         let path = PathBuf::from(icon_path);
         if path
             .file_name()
@@ -525,10 +530,12 @@ async fn launch_executable(path: &Path) -> Result<()> {
 async fn launch_platform_executable(path: &Path) -> Result<()> {
     let mut command = std::process::Command::new(path);
     command.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
-    command
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| Error::Config(format!("failed to launch Cursor at {}: {error}", path.display())))
+    command.spawn().map(|_| ()).map_err(|error| {
+        Error::Config(format!(
+            "failed to launch Cursor at {}: {error}",
+            path.display()
+        ))
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -551,10 +558,12 @@ async fn launch_platform_executable(path: &Path) -> Result<()> {
 
 #[cfg(target_os = "linux")]
 async fn launch_platform_executable(path: &Path) -> Result<()> {
-    Command::new(path)
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| Error::Config(format!("failed to launch Cursor at {}: {error}", path.display())))?;
+    Command::new(path).spawn().map(|_| ()).map_err(|error| {
+        Error::Config(format!(
+            "failed to launch Cursor at {}: {error}",
+            path.display()
+        ))
+    })?;
     Ok(())
 }
 
@@ -697,11 +706,9 @@ mod tests {
     fn locates_installed_cursor_on_this_machine() {
         let install = cursor_install().expect("Cursor should be installed for this test host");
         assert!(install.path.is_file(), "{}", install.path.display());
-        assert!(
-            install
-                .path
-                .file_name()
-                .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("Cursor.exe"))
-        );
+        assert!(install
+            .path
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("Cursor.exe")));
     }
 }

@@ -661,7 +661,10 @@ async fn wait_disconnect_grace(
             return true;
         }
     }
-    tracing::info!(grace_seconds, "disconnect grace period expired; cancelling the run");
+    tracing::info!(
+        grace_seconds,
+        "disconnect grace period expired; cancelling the run"
+    );
     false
 }
 

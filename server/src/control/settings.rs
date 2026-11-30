@@ -10,8 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::store::{
     CommitPromptLocale, CommitSettings, DesktopSettings, ExternalApiSettings, PortSettings,
     ProxySettings, ProxySettingsInput, RunDisconnectSettings, StatisticsStorage,
-    TextToolCallSettings,
-    StatisticsStorageScope, TabSettings, TokenPricingSettings,
+    StatisticsStorageScope, TabSettings, TextToolCallSettings, TokenPricingSettings,
 };
 
 use super::{ControlService, ObservabilitySettings};
@@ -125,7 +124,8 @@ pub async fn update_text_tool_call(
     Ok(Json(service.set_text_tool_call_settings(settings).await?))
 }
 
-pub async fn update_desktop(    State(service): State<ControlService>,
+pub async fn update_desktop(
+    State(service): State<ControlService>,
     Json(settings): Json<DesktopSettings>,
 ) -> Result<Json<DesktopSettings>> {
     service.set_desktop_settings(settings).await?;

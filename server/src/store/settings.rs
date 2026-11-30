@@ -546,7 +546,8 @@ impl Store {
         }
     }
 
-    pub async fn text_tool_call_settings(&self) -> Result<TextToolCallSettings> {        let value = sqlx::query_scalar::<_, String>(
+    pub async fn text_tool_call_settings(&self) -> Result<TextToolCallSettings> {
+        let value = sqlx::query_scalar::<_, String>(
             "SELECT value_json FROM service_settings WHERE setting_key = ?",
         )
         .bind(TEXT_TOOL_CALL_SETTINGS_KEY)
@@ -572,7 +573,8 @@ impl Store {
         Ok(settings)
     }
 
-    pub async fn desktop_settings(&self) -> Result<DesktopSettings> {        let value = sqlx::query_scalar::<_, String>(
+    pub async fn desktop_settings(&self) -> Result<DesktopSettings> {
+        let value = sqlx::query_scalar::<_, String>(
             "SELECT value_json FROM service_settings WHERE setting_key = ?",
         )
         .bind(DESKTOP_SETTINGS_KEY)
