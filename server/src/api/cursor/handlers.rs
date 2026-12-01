@@ -261,15 +261,16 @@ async fn bidi_handler(
     } else if registry.upstream(&decoded.request_id).await {
         false
     } else {
-        trace.resume();
-        trace.request(
-            "bidi_request",
-            body.clone(),
-            trace_outcome(trace_metadata, false, "missing_transport", None),
+        // 首包既没有模型、也没有已登记的传输。客户端会并发发送多条 BidiAppend,
+        // 模型选择包可能晚到一条,这里直接回 400 会打断整条 Run 流,
+        // UI 上只会显示 "Service Unavailable"。按上游路由继续转发,
+        // 后续带模型的包会把路由纠正回来。
+        tracing::warn!(
+            request_id = decoded.request_id,
+            "first BidiAppend has no model; routing to Cursor upstream"
         );
-        return Err(crate::Error::Protocol(
-            "first BidiAppend message must select a model".into(),
-        ));
+        registry.mark_upstream(&decoded.request_id).await;
+        false
     };
     if first_model.is_some() {
         trace.begin(
