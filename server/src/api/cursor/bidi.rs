@@ -160,18 +160,19 @@ pub fn decode(request: &ai::BidiAppendRequest) -> Result<DecodedAppend> {
         .map(|id| id.request_id.as_str())
         .filter(|id| !id.is_empty())
         .ok_or_else(|| Error::Protocol("BidiAppend request_id is required".into()))?;
-    if !request.data_binary.is_empty() {
-        return Err(Error::Protocol(
-            "BidiAppend data_binary is not part of the captured protocol".into(),
-        ));
-    }
-    if request.data.is_empty() {
+    // Newer Cursor builds (e.g. 3.32.x) send the AgentClientMessage as raw
+    // protobuf in `data_binary`. Older builds keep the hex-encoded `data`
+    // string. Prefer the binary field when both are present.
+    let payload = if !request.data_binary.is_empty() {
+        request.data_binary.clone()
+    } else if !request.data.is_empty() {
+        hex::decode(&request.data)
+            .map_err(|error| Error::Protocol(format!("invalid BidiAppend hex: {error}")))?
+    } else {
         return Err(Error::Protocol(
             "BidiAppend contains no AgentClientMessage".into(),
         ));
-    }
-    let payload = hex::decode(&request.data)
-        .map_err(|error| Error::Protocol(format!("invalid BidiAppend hex: {error}")))?;
+    };
     Ok(DecodedAppend {
         request_id: request_id.into(),
         seqno: request.append_seqno,
@@ -208,4 +209,68 @@ pub async fn append(
         })
         .await?;
     Ok(ai::BidiAppendResponse {})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kv_ack_bytes() -> Vec<u8> {
+        hex::decode("1a0408011a00").expect("fixture hex")
+    }
+
+    #[test]
+    fn decode_accepts_legacy_hex_data() {
+        let request = ai::BidiAppendRequest {
+            data: hex::encode(kv_ack_bytes()),
+            request_id: Some(ai::BidiRequestId {
+                request_id: "legacy-hex".into(),
+            }),
+            append_seqno: 3,
+            data_binary: Vec::new(),
+        };
+        let decoded = decode(&request).expect("hex payload");
+        assert_eq!(decoded.request_id, "legacy-hex");
+        assert_eq!(decoded.seqno, 3);
+        assert!(matches!(
+            decoded.message.message,
+            Some(agent::agent_client_message::Message::KvClientMessage(_))
+        ));
+    }
+
+    #[test]
+    fn decode_accepts_data_binary_from_newer_cursor() {
+        let request = ai::BidiAppendRequest {
+            data: String::new(),
+            request_id: Some(ai::BidiRequestId {
+                request_id: "binary-path".into(),
+            }),
+            append_seqno: 7,
+            data_binary: kv_ack_bytes(),
+        };
+        let decoded = decode(&request).expect("binary payload");
+        assert_eq!(decoded.request_id, "binary-path");
+        assert_eq!(decoded.seqno, 7);
+        assert!(matches!(
+            decoded.message.message,
+            Some(agent::agent_client_message::Message::KvClientMessage(_))
+        ));
+    }
+
+    #[test]
+    fn decode_prefers_data_binary_when_both_fields_are_set() {
+        let request = ai::BidiAppendRequest {
+            data: "not-hex".into(),
+            request_id: Some(ai::BidiRequestId {
+                request_id: "prefer-binary".into(),
+            }),
+            append_seqno: 1,
+            data_binary: kv_ack_bytes(),
+        };
+        let decoded = decode(&request).expect("binary wins over invalid hex");
+        assert!(matches!(
+            decoded.message.message,
+            Some(agent::agent_client_message::Message::KvClientMessage(_))
+        ));
+    }
 }

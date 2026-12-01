@@ -386,6 +386,26 @@ export interface Overview {
   token_usage_series: OverviewTokenUsageBucket[];
 }
 
+export interface LogFileInfo {
+  name: string;
+  size_bytes: number;
+  modified_at_ms: number | null;
+}
+
+export interface LogDirectoryView {
+  directory: string;
+  files: LogFileInfo[];
+}
+
+export interface LogContentView {
+  name: string;
+  size_bytes: number;
+  truncated: boolean;
+  query: string;
+  matched_lines: number | null;
+  content: string;
+}
+
 export interface LlmCall {
   call_kind: "provider_llm" | "cursor_official";
   route: "local_byok" | "cursor_official";
@@ -550,6 +570,17 @@ export const api = {
   setCursorPath: (path: string | null) => request<CursorHarnessStatus>("/harness/cursor/path", { method: "PUT", body: JSON.stringify({ path }) }),
   calls: () => request<LlmCall[]>("/llm-calls?limit=200"),
   call: (id: string) => request<CallDetail>(`/llm-calls/${encodeURIComponent(id)}`),
+  logs: () => request<LogDirectoryView>("/logs"),
+  logContent: (name: string, query = "", tailBytes = 524_288) => {
+    const params = new URLSearchParams({
+      name,
+      query,
+      tail_bytes: String(tailBytes),
+    });
+    return request<LogContentView>(`/logs/content?${params.toString()}`);
+  },
+  clearLogs: (names: string[] = []) => request<LogDirectoryView>("/logs", { method: "DELETE", body: JSON.stringify({ names }) }),
+  openLogDirectory: () => request<void>("/logs/open-directory", { method: "POST" }),
   openCallDetails: async (id: string) => {
     const url = new URL(window.location.href);
     url.hash = `/calls/${encodeURIComponent(id)}`;

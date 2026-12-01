@@ -2,6 +2,7 @@
 mod ads;
 mod calls;
 mod harness;
+mod logs;
 mod models;
 mod overview;
 mod plugins;
@@ -141,6 +142,12 @@ pub fn api_router(service: ControlService) -> Router {
         )
         .route("/__byok-api__/api/llm-calls", get(calls::list))
         .route("/__byok-api__/api/llm-calls/{call_id}", get(calls::detail))
+        .route("/__byok-api__/api/logs", get(logs::list).delete(logs::clear))
+        .route("/__byok-api__/api/logs/content", get(logs::content))
+        .route(
+            "/__byok-api__/api/logs/open-directory",
+            post(logs::open_directory),
+        )
         .route("/__byok-api__/api/plugins", get(plugins::list))
         .route(
             "/__byok-api__/api/plugins/runtime",

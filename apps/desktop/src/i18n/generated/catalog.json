@@ -52,6 +52,18 @@
         }
       ]
     },
+    "02712916dee94e07": {
+      "source": "清除日志",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 267,
+          "column": 14
+        }
+      ]
+    },
     "028a4de61bff743d": {
       "source": "普通输入：{tokens} × ${price}/1M = {cost}",
       "kind": "template",
@@ -96,6 +108,20 @@
           "file": "features/home/metrics/HomeMetrics.tsx",
           "line": 127,
           "column": 5
+        }
+      ]
+    },
+    "0487307d7edbb2ad": {
+      "source": "匹配 {count} 行",
+      "kind": "template",
+      "placeholders": [
+        "count"
+      ],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 130,
+          "column": 51
         }
       ]
     },
@@ -182,6 +208,23 @@
           "file": "features/calls/CallDetails.tsx",
           "line": 71,
           "column": 54
+        }
+      ]
+    },
+    "05c6534b69abc5e1": {
+      "source": "已复制日志目录路径",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 158,
+          "column": 15
+        },
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 162,
+          "column": 17
         }
       ]
     },
@@ -302,6 +345,18 @@
           "file": "features/home/metrics/HomeMetrics.tsx",
           "line": 160,
           "column": 40
+        }
+      ]
+    },
+    "0a789e38a0bc85b8": {
+      "source": "日志已清除",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 184,
+          "column": 15
         }
       ]
     },
@@ -438,6 +493,18 @@
         }
       ]
     },
+    "0e673c3c83087f5e": {
+      "source": "搜索 Request ID / 关键字",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 215,
+          "column": 24
+        }
+      ]
+    },
     "0ec1e85b0c3cfa65": {
       "source": "调用详情",
       "kind": "text",
@@ -498,6 +565,18 @@
           "file": "features/models/CursorModelTestResult.tsx",
           "line": 21,
           "column": 95
+        }
+      ]
+    },
+    "10fafbeaa7fddd33": {
+      "source": "暂无日志",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 127,
+          "column": 26
         }
       ]
     },
@@ -1136,7 +1215,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 197,
+          "line": 198,
           "column": 14
         }
       ]
@@ -1269,7 +1348,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 198,
+          "line": 199,
           "column": 20
         }
       ]
@@ -1430,6 +1509,18 @@
         }
       ]
     },
+    "3003318e729a860b": {
+      "source": "查找",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 218,
+          "column": 45
+        }
+      ]
+    },
     "303c30f301514250": {
       "source": "搜索资源",
       "kind": "text",
@@ -1558,7 +1649,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 199,
+          "line": 200,
           "column": 21
         }
       ]
@@ -1640,6 +1731,18 @@
           "file": "features/calls/CallDetails.tsx",
           "line": 54,
           "column": 32
+        }
+      ]
+    },
+    "3977e962724e5a17": {
+      "source": "将清空当前选中的日志文件内容，此操作不可恢复。",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 273,
+          "column": 11
         }
       ]
     },
@@ -1954,6 +2057,18 @@
         }
       ]
     },
+    "44d6db2fbb4cdbca": {
+      "source": "没有可复制的内容",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 137,
+          "column": 15
+        }
+      ]
+    },
     "461d6a57900c2ed7": {
       "source": "连通性测试失败：{error}",
       "kind": "template",
@@ -2063,6 +2178,11 @@
       "kind": "text",
       "placeholders": [],
       "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 240,
+          "column": 29
+        },
         {
           "file": "features/settings/CommitSettingsCard.tsx",
           "line": 164,
@@ -2317,7 +2437,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 184,
+          "line": 185,
           "column": 51
         }
       ]
@@ -2651,7 +2771,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 203,
+          "line": 204,
           "column": 11
         }
       ]
@@ -2824,6 +2944,11 @@
       "placeholders": [],
       "refs": [
         {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 245,
+          "column": 61
+        },
+        {
           "file": "features/models/CursorModelCards.tsx",
           "line": 172,
           "column": 64
@@ -2861,7 +2986,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 543,
+          "line": 563,
           "column": 43
         }
       ]
@@ -3024,7 +3149,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 69,
+          "line": 70,
           "column": 47
         }
       ]
@@ -3193,6 +3318,18 @@
         }
       ]
     },
+    "78d54d17e00213d7": {
+      "source": "仅显示末尾",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 129,
+          "column": 39
+        }
+      ]
+    },
     "7919fd513c21a61c": {
       "source": "文本工具调用设置已保存",
       "kind": "text",
@@ -3224,7 +3361,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 538,
+          "line": 558,
           "column": 43
         }
       ]
@@ -3294,6 +3431,18 @@
         }
       ]
     },
+    "7d0d5850515d9421": {
+      "source": "打开目录",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 246,
+          "column": 66
+        }
+      ]
+    },
     "7d9f043f8f7ab45c": {
       "source": "发现新版本 {version}，可在设置中安装",
       "kind": "template",
@@ -3303,8 +3452,20 @@
       "refs": [
         {
           "file": "App.tsx",
-          "line": 62,
+          "line": 64,
           "column": 21
+        }
+      ]
+    },
+    "7dbac1c20f237bd4": {
+      "source": "日志",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 260,
+          "column": 14
         }
       ]
     },
@@ -3402,7 +3563,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 472,
+          "line": 492,
           "column": 21
         }
       ]
@@ -3659,7 +3820,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 65,
+          "line": 66,
           "column": 29
         }
       ]
@@ -3700,7 +3861,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 205,
+          "line": 206,
           "column": 16
         }
       ]
@@ -3829,7 +3990,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 184,
+          "line": 185,
           "column": 62
         }
       ]
@@ -3913,6 +4074,18 @@
           "file": "features/models/CursorSettingsPage.tsx",
           "line": 49,
           "column": 61
+        }
+      ]
+    },
+    "974e7bfe6620cd0a": {
+      "source": "暂无日志内容",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 240,
+          "column": 62
         }
       ]
     },
@@ -4646,18 +4819,28 @@
           "column": 89
         },
         {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 220,
+          "column": 32
+        },
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 221,
+          "column": 63
+        },
+        {
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 402,
           "column": 84
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 219,
+          "line": 220,
           "column": 64
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 219,
+          "line": 220,
           "column": 125
         }
       ]
@@ -5053,6 +5236,18 @@
         }
       ]
     },
+    "bce2377283c2455a": {
+      "source": "清除",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 269,
+          "column": 21
+        }
+      ]
+    },
     "bda62ce1d5e4ace9": {
       "source": "可以告诉我们原因",
       "kind": "text",
@@ -5060,7 +5255,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 210,
+          "line": 211,
           "column": 24
         }
       ]
@@ -5358,6 +5553,23 @@
         }
       ]
     },
+    "cce28dd1fcdf0c1e": {
+      "source": "已复制到剪贴板",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 142,
+          "column": 15
+        },
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 146,
+          "column": 17
+        }
+      ]
+    },
     "cea1aafe9416de7b": {
       "source": "请求头",
       "kind": "text",
@@ -5644,7 +5856,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 164,
+          "line": 165,
           "column": 54
         }
       ]
@@ -5808,7 +6020,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 67,
+          "line": 68,
           "column": 29
         }
       ]
@@ -6293,6 +6505,18 @@
         }
       ]
     },
+    "ee32f25f70508f9c": {
+      "source": "清除搜索",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 219,
+          "column": 108
+        }
+      ]
+    },
     "ee6b89a6a740a4c4": {
       "source": "端口被占用时会自动选择新的随机端口并保存。修改后需要重启软件才会生效。",
       "kind": "text",
@@ -6447,7 +6671,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 68,
+          "line": 69,
           "column": 46
         }
       ]
@@ -6487,6 +6711,18 @@
           "file": "features/home/overview/OverviewTimeRangeFilter.tsx",
           "line": 102,
           "column": 19
+        }
+      ]
+    },
+    "f88d392b86eaf179": {
+      "source": "日志文件",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 201,
+          "column": 22
         }
       ]
     },
@@ -6610,6 +6846,18 @@
         }
       ]
     },
+    "fc08fa2609792795": {
+      "source": "运行日志",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "shell/AppLayout.tsx",
+          "line": 65,
+          "column": 43
+        }
+      ]
+    },
     "fc22d1ab9ac73c6f": {
       "source": "正在检查插件运行时",
       "kind": "text",
@@ -6723,6 +6971,23 @@
           "file": "shared/ui/ModelSelect.tsx",
           "line": 194,
           "column": 49
+        }
+      ]
+    },
+    "fe3f6b31c10911d3": {
+      "source": "清除当前日志",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 247,
+          "column": 30
+        },
+        {
+          "file": "features/logs/LogsPage.tsx",
+          "line": 250,
+          "column": 23
         }
       ]
     },

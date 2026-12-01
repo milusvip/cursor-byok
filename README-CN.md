@@ -26,7 +26,10 @@ cursor-byok 是开源的本机模型网关。它在本地接收 Cursor Agent 请
 > [!IMPORTANT]
 > cursor-byok 本身免费开源，但上游模型服务可能按用量收费。本项目为独立开源项目，与 Cursor 官方无关。
 
-本仓库为在原开源项目基础上继续维护的 fork。
+> [!NOTE]
+> 上游 [leookun/cursor-byok](https://github.com/leookun/cursor-byok) 已归档。本仓库由 [milusvip](https://github.com/milusvip) 继续维护，用于发布、问题反馈与后续改进。
+>
+> **致敬原作者 [@leookun](https://github.com/leookun)**，并感谢所有贡献者奠定的基础。没有他们的开源工作，就没有今天的 cursor-byok。
 
 ## 主要功能
 
@@ -77,6 +80,11 @@ cursor-byok 本机服务
 
 - [GitHub Issues](https://github.com/milusvip/cursor-byok/issues)
 - [GitHub Releases](https://github.com/milusvip/cursor-byok/releases/latest)
+
+## 致谢
+
+- 原作者：[leookun](https://github.com/leookun) — 创建并开源了 [cursor-byok](https://github.com/leookun/cursor-byok)
+- 以及所有为原项目与本仓库提交过代码、反馈与想法的贡献者
 
 ## 许可证
 

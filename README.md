@@ -26,7 +26,10 @@ You can connect OpenAI- and Anthropic-compatible services, customize endpoints, 
 > [!IMPORTANT]
 > cursor-byok is free and open source, but upstream model APIs may charge for usage. This project is independent and not affiliated with or endorsed by Cursor.
 
-This repository is a maintained fork of the original open-source project.
+> [!NOTE]
+> The upstream project [leookun/cursor-byok](https://github.com/leookun/cursor-byok) is archived. This repository is continuously maintained by [milusvip](https://github.com/milusvip) for releases, issue reports, and further improvements.
+>
+> **Tribute to the original author [@leookun](https://github.com/leookun)**, and thanks to every contributor who laid the foundation. cursor-byok would not exist without their open-source work.
 
 ## Features
 
@@ -77,6 +80,11 @@ Keys and settings stay on your machine; requests still go to the provider you co
 
 - [GitHub Issues](https://github.com/milusvip/cursor-byok/issues)
 - [GitHub Releases](https://github.com/milusvip/cursor-byok/releases/latest)
+
+## Acknowledgments
+
+- Original author: [leookun](https://github.com/leookun) — created and open-sourced [cursor-byok](https://github.com/leookun/cursor-byok)
+- And everyone who contributed code, feedback, or ideas to the original project and this repository
 
 ## License
 

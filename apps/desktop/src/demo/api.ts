@@ -3,6 +3,8 @@ import type {
   CursorHarnessStatus,
   ExternalApiSettings,
   LlmCall,
+  LogContentView,
+  LogDirectoryView,
   Model,
   Overview,
   OverviewTokenUsageBucket,
@@ -100,6 +102,21 @@ let proxySettings: ProxySettings = {
 };
 let tabSettings: TabSettings = { mode: "public", address: "" };
 let storage: StatisticsStorage = { call_count: calls.length, trace_count: calls.length };
+let demoLogContent = [
+  "2026-12-01T04:34:05.195792Z  INFO cursor_server::api::cursor::handlers: routing Cursor Run to BYOK provider request_id=\"fcc58b2f-fb08-4511-8dfb-d50486373b26\" model_id=\"037588ecd1e301b2\"",
+  "2026-12-01T04:34:26.076230Z  INFO cursor_server::run::engine: Run ended outcome=Failed(Provider(\"OpenAI Chat 422 Unprocessable Entity\"))",
+  "2026-12-01T04:38:31.739547Z  WARN cursor_server::run::engine: model attempt failed OpenAI Chat 502 Bad Gateway",
+].join("\n");
+const demoLogDirectory: LogDirectoryView = {
+  directory: "C:\\Users\\demo\\.cursor-byok-v3\\logs",
+  files: [
+    {
+      name: "cursor-byok.2026-12-01.log",
+      size_bytes: demoLogContent.length,
+      modified_at_ms: FIXED_NOW,
+    },
+  ],
+};
 
 export function installDemoApi() {
   const nativeFetch = window.fetch.bind(window);
@@ -131,6 +148,31 @@ export function installDemoApi() {
     if (path === "/overview") return json(createOverview(url.searchParams));
     if (path === "/llm-calls") return json(calls);
     if (path.startsWith("/llm-calls/")) return json(createCallDetail(path.slice("/llm-calls/".length)));
+    if (path === "/logs" && method === "GET") {
+      demoLogDirectory.files[0].size_bytes = demoLogContent.length;
+      return json(demoLogDirectory);
+    }
+    if (path === "/logs" && method === "DELETE") {
+      demoLogContent = "";
+      demoLogDirectory.files[0].size_bytes = 0;
+      return json(demoLogDirectory);
+    }
+    if (path === "/logs/content") {
+      const name = url.searchParams.get("name") || demoLogDirectory.files[0]?.name || "";
+      const query = (url.searchParams.get("query") || "").trim().toLowerCase();
+      const lines = demoLogContent ? demoLogContent.split("\n") : [];
+      const matched = query ? lines.filter((line) => line.toLowerCase().includes(query)) : lines;
+      const payload: LogContentView = {
+        name,
+        size_bytes: demoLogContent.length,
+        truncated: false,
+        query,
+        matched_lines: query ? matched.length : null,
+        content: matched.join("\n"),
+      };
+      return json(payload);
+    }
+    if (path === "/logs/open-directory" && method === "POST") return empty();
     if (path === "/harness/cursor/status") return json(harnessStatus);
     if (path === "/harness/cursor/ca/initialize") return json(harnessStatus);
     if (path === "/harness/cursor/enabled") {

@@ -8,6 +8,15 @@
 - Lean on the dependencies already in the project before writing your own implementation or adding packages. Do not assume a library lacks a capability without checking its documentation and types.
 - Make architectural decisions for the long term. Do not accept a stopgap that only works for now and is meant to be replaced later.
 
+## 构建与产物
+
+- 桌面端的 release 产物必须带 `tauri/custom-protocol` 特性。Tauri 2 里 `dev = !custom-protocol`，漏掉该特性时 `#[cfg(dev)]` 分支生效：前端不内嵌，窗口会把 `/__byok-api__/*` 代理到 Vite(`127.0.0.1:1420`)，运行时表现为“只显示一个本地地址、页面打不开”。
+- 唯一允许的构建入口：
+  - 便携 exe：`scripts/build-desktop-exe.ps1`，或 `make build-desktop-exe`
+    （等价于 `cargo build --release -p cursor-byok-desktop --features tauri/custom-protocol`）
+  - 安装包：`make build-desktop`（tauri CLI 会自动传该特性）
+- 禁止用裸 `cargo build --release` 直接交付桌面端二进制。任何发布前都要跑自检：`make verify-desktop-build`（或构建脚本内置的检查），要求 exe 不包含字符串 `Vite development URL`，且包含 `assets/index-*.js`。`deploy.ps1` 已内置同一检查并拒绝安装 dev 构建。
+
 ## Communication
 
 - Lead with the conclusion. Keep responses direct and omit filler, repeated context, generic explanations, and narration of obvious steps.

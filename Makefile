@@ -1,6 +1,10 @@
 LOCAL_TAURI_SIGNING_KEY := $(CURDIR)/.tauri/cursor-byok.local.key
 
-.PHONY: check dev-web dev-server dev-desktop build-web build-server build-desktop build-docker
+.PHONY: check dev-web dev-server dev-desktop build-web build-server build-desktop build-desktop-exe verify-desktop-build build-docker
+
+# Tauri 2 中 dev = !custom-protocol:漏掉该特性编出的是开发版,
+# 前端不内嵌,窗口把 /__byok-api__/* 代理到 Vite(127.0.0.1:1420)。
+DESKTOP_EXE := target/release/cursor-byok-desktop$(if $(filter Windows_NT,$(OS)),.exe,)
 
 check:
 	cargo fmt --all -- --check
@@ -22,6 +26,13 @@ build-web:
 
 build-server:
 	cargo build --release --package cursor-server --bin cursor-server
+
+build-desktop-exe:
+	npm --prefix apps/desktop run build
+	cargo build --release --package cursor-byok-desktop --features tauri/custom-protocol
+
+verify-desktop-build:
+	@node -e "const fs=require('node:fs');const t=fs.readFileSync('$(DESKTOP_EXE)','latin1');if(t.includes('Vite development URL')){console.error('DEV build: rebuild with --features tauri/custom-protocol');process.exit(1)}if(!/assets\/index-[A-Za-z0-9_-]+\.js/.test(t)){console.error('frontend not embedded');process.exit(1)}console.log('OK: production build, frontend embedded')"
 
 ifeq ($(OS),Windows_NT)
 $(LOCAL_TAURI_SIGNING_KEY):

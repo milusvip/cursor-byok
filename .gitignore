@@ -5,7 +5,7 @@ dist/
 .task
 /local-docs/
 /bin/
-logs/
+/logs/
 *.log
 cursor-server.db
 cursor-server.db-shm
